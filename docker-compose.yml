@@ -1,0 +1,23 @@
+# Opcional: PostgreSQL en lugar de SQLite. Uso: docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: coffee, POSTGRES_PASSWORD: coffee, POSTGRES_DB: coffeecat }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffee -d coffeecat"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://coffee:coffee@db:5432/coffeecat
+      UPLOAD_DIR: /srv/uploads
+      SECRET_KEY: ${SECRET_KEY:-cambia-esto-en-produccion}
+      DEBUG: ${DEBUG:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@coffeecat.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234!}
+    volumes: [uploads:/srv/uploads]
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8000:8000"]
+volumes: { pgdata: {}, uploads: {} }
